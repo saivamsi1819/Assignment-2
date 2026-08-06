@@ -1,6 +1,7 @@
 const express = require("express");
 const swaggerUi = require("swagger-ui-express");
 const openapi = require("./openapi.json");
+const pool = require("./db") ;
 
 const app = express();
 const PORT = 3000;
@@ -14,7 +15,7 @@ let tasks = [
 ];
 let id = 3;
 
-const descirbe = {
+const describe = {
   name: "Task API",
   version: "1.0",
   endpoints: ["/tasks"],
@@ -24,10 +25,41 @@ const status = { status: "ok" };
 
 app.use(express.json());
 
+// -------------------------------
+// testing postgres database ;
+app.get("/test", async(req,res)=>{
+  const tasks = await pool.query("SELECT * FROM tasks");
+
+  res.json(tasks.rows) ;
+});
+
 // --------------------------------------------------
-// STAGE - 1
-app.get("/", (req, res) => {
-  res.json(descirbe);
+// STAGE - 0
+// when visited homw page which is root the table and stater tasks are created 
+app.get("/", async(req, res) => {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS tasks(
+      id SERIAL PRIMARY KEY ,
+      title TEXT ,
+      done BOOLEAN
+    );
+  `); 
+
+  const table = await pool.query("SELECT * FROM tasks") ;
+  if(table.rowCount == 0 ){
+    await pool.query(`
+      INSERT INTO tasks(title,done) VALUES('do flyrank assignment',false); 
+      INSERT INTO tasks(title,done) VALUES('do leetcode problems',false); 
+      INSERT INTO tasks(title,done) VALUES('do codeforces problems',false); 
+    `);
+  }
+  
+  res.json(describe) ;
+  //const task= await pool.query("SELECT * FROM tasks") ;
+  // res.json({
+  //   description : descirbe,
+  //   tasks : task.rows 
+  // });
   // res.status(200).end(JSON.stringify(data)) ;
 });
 
@@ -36,11 +68,19 @@ app.get("/health", (req, res) => {
   //res.status(200).end(JSON.stringify(data)) ;
 });
 
-// --------------------------------------------------
-// STAGE - 2
-app.get("/tasks", (req, res) => {
-  res.json(tasks);
+app.get("/tasks", async(req, res) => {
+  const table = await pool.query("SELECT * FROM tasks") ;
+  if(table.rowCount == 0 ){
+    await pool.query(`
+      INSERT INTO tasks(title,done) VALUES('do flyrank assignment',false); 
+      INSERT INTO tasks(title,done) VALUES('do leetcode problems',false); 
+      INSERT INTO tasks(title,done) VALUES('do codeforces problems',false); 
+    `);
+  }
+  res.json(table.rows) ;
 });
+
+//----------------------------------------
 
 app.get("/tasks/:id", (req, res) => {
   const id = req.params.id;

@@ -1,0 +1,9 @@
+CREATE DATABASE IF NOT EXISTS flyrank;
+
+CREATE TABLE IF NOT EXISTS tasks(
+    id SERIAL PRIMARY KEY ,
+    title TEXT ,
+    done BOOLEAN
+);
+
+SELECT * FROM tasks ;
