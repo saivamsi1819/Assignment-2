@@ -8,13 +8,6 @@ const PORT = 3000;
 
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 
-let tasks = [
-  { id: 1, title: "do flyrank assignment", done: true },
-  { id: 2, title: "do leetcode problems", done: false },
-  { id: 3, title: "do codeforces problems", done: false },
-];
-let id = 3;
-
 const describe = {
   name: "Task API",
   version: "1.0",
@@ -92,7 +85,8 @@ app.get("/tasks/:id",async (req, res) => {
 });
 
 // --------------------------------------------------
-// STAGE - 2
+// STAGE - 2 -- create a task
+
 app.post("/tasks", async(req, res) => {
   if (Object.keys(req.body).length === 0) {
     res.status(400).json({ error: "Body of POST request cannot be empty" });
@@ -115,18 +109,18 @@ app.post("/tasks", async(req, res) => {
 });
 
 // --------------------------------------------------
-// STAGE - 4
-app.put("/tasks/:id", (req, res) => {
-  const curr_id = req.params.id;
-  let idx = 0;
+// STAGE - 3  - Update and delete 
 
+app.put("/tasks/:id", async(req, res) => {
+  const curr_id = req.params.id;
   let exists = false;
-  tasks.forEach((task, index) => {
-    if (task.id == curr_id) {
-      exists = true;
-      idx = index;
-    }
-  });
+
+  let task = await pool.query(`
+    SELECT * FROM tasks WHERE id = $1 ;
+  `,[curr_id]);
+  if(task.rowCount != 0){
+    exists = true ;
+  }
 
   if (!exists) {
     res.status(404).json({ error: `Task ${req.params.id} not found` });
@@ -135,42 +129,50 @@ app.put("/tasks/:id", (req, res) => {
   } else if (!req.body.title === undefined && req.body["done"] === undefined) {
     res.status(400).json({ error: "Title not found in request" });
   } else if (req.body["done"] !== undefined) {
-    tasks[idx].done = req.body.done;
+    
     if (req.body.title !== undefined && req.body.title.trim() !== "") {
-      tasks[idx]["title"] = req.body.title;
+      task = await pool.query(`
+        UPDATE tasks SET title = $1 , done = $2 WHERE id = $3 RETURNING * ;
+      `,[req.body.title,req.body.done,curr_id]);
+    }else{
+      task = await pool.query(`
+        UPDATE tasks SET done = $2 WHERE id = $3 RETURNING * ;
+      `,[req.body.done,curr_id]);
     }
-    res.json(tasks[idx]);
+    res.json(task.rows);
+
   } else {
     // .trim() method removes the extra spaces before and after the string
     if (req.body.title.trim() === "") {
       res.status(400).json({ error: "Title cannot be empty" });
     } else {
-      tasks[idx]["title"] = req.body.title;
-      tasks[idx]["done"] =
-        req.body.done === undefined ? tasks[idx]["done"] : req.body.done;
-      res.status(200).json(tasks[idx]);
+      const hello = req.body.done === undefined ? task.rows[0].done : req.body.done;
+      task = await pool.query(`
+        UPDATE tasks SET title = $1 , done = $2 WHERE id = $3 RETURNING * ;
+      `,[req.body.title,hello,curr_id]);
+
+      res.status(200).json(task.rows) ;
     }
   }
 });
 // important note : javascript returns undefined if we try to access a key that doesnt exist
-app.delete("/tasks/:id", (req, res) => {
-  let curr_id = 0;
-
+app.delete("/tasks/:id", async(req, res) => {
   let exists = false;
-  tasks.forEach((task, index) => {
-    if (task.id == req.params.id) {
-      exists = true;
-      curr_id = index;
-    }
-  });
-
-  if (!exists) {
+  const task = await pool.query(`
+    SELECT * FROM tasks WHERE id = $1
+  `,[req.params.id]);
+  exists = task.rowCount != 0 ;
+  
+  if(!exists) {
     res.status(404).json({ error: `Task ${req.params.id} not found` });
-  } else {
-    tasks.splice(curr_id, 1);
+  }else{
+    await pool.query(`
+      DELETE FROM tasks WHERE id = $1
+    `,[req.params.id]);
     res.status(204).end();
   }
 });
+
 
 // --------------------------------------------------
 // STAGE - 0
