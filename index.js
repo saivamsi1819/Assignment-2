@@ -44,8 +44,8 @@ app.get("/", async(req, res) => {
       done BOOLEAN
     );
   `); 
-
   const table = await pool.query("SELECT * FROM tasks") ;
+  
   if(table.rowCount == 0 ){
     await pool.query(`
       INSERT INTO tasks(title,done) VALUES('do flyrank assignment',false); 
@@ -53,7 +53,6 @@ app.get("/", async(req, res) => {
       INSERT INTO tasks(title,done) VALUES('do codeforces problems',false); 
     `);
   }
-  
   res.json(describe) ;
   //const task= await pool.query("SELECT * FROM tasks") ;
   // res.json({
@@ -70,13 +69,7 @@ app.get("/health", (req, res) => {
 
 app.get("/tasks", async(req, res) => {
   const table = await pool.query("SELECT * FROM tasks") ;
-  if(table.rowCount == 0 ){
-    await pool.query(`
-      INSERT INTO tasks(title,done) VALUES('do flyrank assignment',false); 
-      INSERT INTO tasks(title,done) VALUES('do leetcode problems',false); 
-      INSERT INTO tasks(title,done) VALUES('do codeforces problems',false); 
-    `);
-  }
+  
   res.json(table.rows) ;
 });
 
