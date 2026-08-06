@@ -45,7 +45,7 @@ app.get("/", async(req, res) => {
     );
   `); 
   const table = await pool.query("SELECT * FROM tasks") ;
-  
+
   if(table.rowCount == 0 ){
     await pool.query(`
       INSERT INTO tasks(title,done) VALUES('do flyrank assignment',false); 
@@ -73,21 +73,19 @@ app.get("/tasks", async(req, res) => {
   res.json(table.rows) ;
 });
 
-//----------------------------------------
+//------------------------------------------
+// Stage - 1  -- fecthing data from database 
 
-app.get("/tasks/:id", (req, res) => {
+app.get("/tasks/:id",async (req, res) => {
   const id = req.params.id;
-  let exists = false;
 
-  const obj = tasks.find((task) => {
-    if (task.id == id) {
-      exists = true;
-      return true;
-    }
-  });
+  const task = await pool.query(`
+    SELECT * FROM tasks 
+    WHERE id = $1 ;
+  `,[id]);
 
-  if (exists) {
-    res.json(obj);
+  if (task.rowCount != 0) {
+    res.json(task.rows);
   } else {
     res.status(404).json({ error: `Task ${id} not found` });
   }
