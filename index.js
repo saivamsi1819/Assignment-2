@@ -136,7 +136,7 @@ app.put("/tasks/:id", async(req, res) => {
       `,[req.body.title,req.body.done,curr_id]);
     }else{
       task = await pool.query(`
-        UPDATE tasks SET done = $2 WHERE id = $3 RETURNING * ;
+        UPDATE tasks SET done = $1 WHERE id = $2 RETURNING * ;
       `,[req.body.done,curr_id]);
     }
     res.json(task.rows);
