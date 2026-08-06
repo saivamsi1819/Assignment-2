@@ -92,8 +92,8 @@ app.get("/tasks/:id",async (req, res) => {
 });
 
 // --------------------------------------------------
-// STAGE - 3
-app.post("/tasks", (req, res) => {
+// STAGE - 2
+app.post("/tasks", async(req, res) => {
   if (Object.keys(req.body).length === 0) {
     res.status(400).json({ error: "Body of POST request cannot be empty" });
     return;
@@ -105,11 +105,10 @@ app.post("/tasks", (req, res) => {
       res.status(400).json({ error: "Title cannot be empty" });
       res.end();
     } else {
-      id++;
-      let next_id = id;
-      let task_title = req.body.title;
-      tasks = [...tasks, { id: next_id, title: task_title, done: false }];
-      res.status(201).json(tasks[tasks.length - 1]);
+      const task = await pool.query(`
+        INSERT INTO tasks(title,done) VALUES($1,$2) RETURNING *;
+      `,[req.body.title,false]); 
+      res.status(201).json(await task.rows) ;
     }
   }
   //console.log(typeof(req.body));
